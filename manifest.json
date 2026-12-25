@@ -1,0 +1,9 @@
+{
+  "name": "MIDI Commander Pro",
+  "short_name": "MIDI Cmd",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#10131b",
+  "theme_color": "#1c1e22",
+  "orientation": "landscape"
+}
