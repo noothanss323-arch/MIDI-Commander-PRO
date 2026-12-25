@@ -1,0 +1,1697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>MIDI Commander Pro — Yamaha PSR-I500</title>
+<style>
+  :root {
+    --chassis-top: #1c1e22;
+    --chassis-bot: #141518;
+    --well-bg: #0c0d10;
+    --panel-bg: #17191d;
+    --panel-inner: #111318;
+    --border: #2c3038;
+    --border-soft: #23262d;
+    --text: #eef1f6;
+    --muted: #8b93a5;
+    --accent: #38bdf8;
+    --ok: #34d399;
+    --warn: #f59e0b;
+    --dual: #c084fc;
+    --split: #6ee7b7;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #20232a 0%, #0d0e11 70%);
+    color: var(--text);
+    font: 13px/1.4 var(--sans);
+    padding: 14px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app {
+    max-width: 1080px;
+    margin: 0 auto;
+    background: linear-gradient(180deg, var(--chassis-top) 0%, var(--chassis-bot) 100%);
+    border: 1px solid #2e323b;
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .silk {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+
+  button, input, select {
+    font: inherit;
+    color: var(--text);
+    background: #0d0f13;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+  }
+
+  button {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 7px 12px;
+    background: linear-gradient(180deg, #262a33 0%, #1a1d24 100%);
+    transition: filter 120ms ease, transform 80ms ease, border-color 120ms ease;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.14); border-color: #454c5c; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  .btn-warn {
+    background: linear-gradient(180deg, #78350f 0%, #451a03 100%);
+    border-color: #f59e0b;
+    color: #fde68a;
+  }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  input[type="text"], input[type="number"], select {
+    padding: 6px 8px;
+    background: #0c0e12;
+  }
+  input[type="number"] {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  /* Header */
+  .header {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    font-weight: 800;
+  }
+  .brand h1 span { color: var(--accent); }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #0e1014;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #525866; }
+  .status-pill.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
+  .status-pill.ok .status-dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .status-pill.sent { color: var(--accent); border-color: rgba(56, 189, 248, 0.55); }
+  .status-pill.sent .status-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  .conn-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+    align-items: end;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .toggle-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    background: #0d0f13;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .toggle-box input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 6px 13px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #101216;
+    color: var(--muted);
+  }
+  .tab-btn.active {
+    background: linear-gradient(180deg, #2d3442 0%, #1d222c 100%);
+    color: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+  }
+  .tab-btn.dual-tab.active { border-color: var(--dual); color: var(--dual); box-shadow: 0 0 10px rgba(192, 132, 252, 0.2); }
+  .tab-btn.split-tab.active { border-color: var(--split); color: var(--split); box-shadow: 0 0 10px rgba(110, 231, 183, 0.2); }
+
+  .bank-btn { font-family: var(--mono); font-weight: 800; }
+  .kb-btn.on { border-color: var(--ok); color: var(--ok); }
+
+  /* Recessed Roland Pad Well */
+  .pad-well {
+    background: var(--well-bg);
+    border: 1px solid #22252c;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: inset 0 6px 20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(0, 0, 0, 0.9);
+  }
+
+  .pad-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .roland-pad {
+    --pad-color: #38bdf8;
+    position: relative;
+    min-height: 102px;
+    border-radius: 11px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    background:
+      radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--pad-color) 18%, transparent), transparent 72%),
+      linear-gradient(180deg, #23262d 0%, #17191e 100%);
+    border: 1px solid color-mix(in srgb, var(--pad-color) 42%, #2b2f38);
+    box-shadow:
+      0 4px 10px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 -3px 6px rgba(0, 0, 0, 0.45);
+    transition: transform 80ms ease, box-shadow 140ms ease, border-color 140ms ease, filter 120ms ease;
+  }
+
+  .roland-pad:hover { border-color: var(--pad-color); filter: brightness(1.08); }
+  .roland-pad:active { transform: translateY(2px) scale(0.985); }
+  .roland-pad.active-pad {
+    border-color: var(--pad-color);
+    background:
+      radial-gradient(circle at 50% 15%, color-mix(in srgb, var(--pad-color) 36%, transparent), transparent 75%),
+      linear-gradient(180deg, #282c36 0%, #181b22 100%);
+    box-shadow:
+      0 0 18px color-mix(in srgb, var(--pad-color) 45%, transparent),
+      inset 0 0 16px color-mix(in srgb, var(--pad-color) 20%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  .roland-pad.led-flash { animation: ledFlash 260ms ease-out; }
+  @keyframes ledFlash {
+    0% {
+      filter: brightness(1.85);
+      transform: scale(0.97);
+      box-shadow: 0 0 28px var(--pad-color), inset 0 0 22px color-mix(in srgb, var(--pad-color) 50%, transparent);
+    }
+    100% { filter: brightness(1); transform: scale(1); }
+  }
+
+  .pad-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .pad-top-left { display: flex; align-items: center; gap: 5px; }
+  .pad-num { font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--muted); }
+  .pad-key {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 4px;
+    padding: 2px 4px;
+    text-transform: uppercase;
+  }
+  .pad-led {
+    width: 24px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--pad-color);
+    box-shadow: 0 0 8px var(--pad-color);
+  }
+  .pad-edit-btn {
+    padding: 2px 6px;
+    font-size: 11px;
+    line-height: 1.2;
+    border-radius: 6px;
+    background: rgba(12, 14, 18, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #cbd5e1;
+  }
+  .pad-edit-btn:hover { color: #fff; border-color: var(--pad-color); }
+
+  .pad-name {
+    font-weight: 700;
+    font-size: 13px;
+    color: #f8fafc;
+    margin: 8px 0 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pad-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+  }
+  .badge-dual { background: rgba(168, 85, 247, 0.25); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.5); }
+  .badge-split { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.5); }
+
+  /* Tone & Layer Controls (Compact Number Inputs) */
+  .section {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .layer-card {
+    background: var(--panel-inner);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .param-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .param-grid-voice {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* Monitor */
+  .log-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .log-box {
+    background: #0a0b0e;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 8px;
+    min-height: 82px;
+    max-height: 165px;
+    overflow: auto;
+    white-space: pre-wrap;
+    font: 11px/1.45 var(--mono);
+    color: #cbd5e1;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 8, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 100;
+  }
+  .hidden { display: none !important; }
+
+  .modal {
+    width: 100%;
+    max-width: 720px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #1e2127 0%, #14161b 100%);
+    border: 1px solid #383e4b;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    padding: 0;
+    cursor: pointer;
+  }
+  .swatch:hover { transform: scale(1.08); border-color: #fff; }
+
+  .preview-pad {
+    --pad-color: #38bdf8;
+    min-width: 170px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--pad-color);
+    background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--pad-color) 28%, transparent), #14161b);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--pad-color) 35%, transparent);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    background: #171a21;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+  .toast.show { opacity: 1; }
+  .toast.ok { border-color: var(--ok); color: var(--ok); }
+
+  /* Fullscreen Pads-Only Mode */
+  .fs-exit-btn { display: none; }
+  .fs-status-dot {
+    display: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #525866;
+    flex-shrink: 0;
+  }
+  .fs-status-dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .fs-status-dot.sent { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  .btn-fs {
+    background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+    border-color: #38bdf8;
+    color: #fff;
+  }
+
+  body.pads-only {
+    padding: 0;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--well-bg);
+  }
+  body.pads-only .app {
+    max-width: none;
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 8px;
+    gap: 8px;
+    background: var(--well-bg);
+  }
+  body.pads-only .header,
+  body.pads-only .section,
+  body.pads-only .fs-hide {
+    display: none !important;
+  }
+  body.pads-only .toolbar {
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(23, 25, 29, 0.94);
+    flex-shrink: 0;
+  }
+  body.pads-only .fs-status-dot,
+  body.pads-only .fs-exit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  body.pads-only .pad-well {
+    flex: 1;
+    min-height: 0;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+  }
+  body.pads-only .pad-grid {
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: 1fr;
+    gap: 8px;
+  }
+  body.pads-only .roland-pad {
+    min-height: 0;
+    height: 100%;
+    padding: 10px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body.pads-only .pad-name {
+    font-size: clamp(13px, 2.2vw, 18px);
+    white-space: normal;
+    line-height: 1.2;
+    margin: 4px 0;
+  }
+
+  @media (max-width: 860px) {
+    .param-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .param-grid-voice { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 768px) {
+    body { padding: 8px; }
+    .app { padding: 10px; gap: 10px; border-radius: 14px; }
+    .pad-well { padding: 10px; }
+    .pad-grid { gap: 8px; }
+    .roland-pad {
+      min-height: 86px;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .pad-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .log-grid { grid-template-columns: 1fr; }
+    .param-grid, .param-grid-voice { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 1. HARDWARE CHASSIS HEADER -->
+  <header class="header">
+    <div class="row between">
+      <div class="brand">
+        <h1>MIDI <span>COMMANDER PRO</span></h1>
+        <div class="silk">Yamaha PSR-I500 Hardware Performance Controller · Offline Single File</div>
+      </div>
+      <div class="row">
+        <span id="statusPill" class="status-pill"><span class="status-dot"></span><span id="statusText">Not connected</span></span>
+        <button id="connectBtn" class="btn-primary btn-sm">Connect USB MIDI</button>
+        <button id="refreshBtn" class="btn-sm" disabled>Refresh</button>
+        <button id="panicBtn" class="btn-warn btn-sm" disabled>All Notes Off (Panic)</button>
+        <button id="exportBtn" class="btn-sm" title="Download a JSON backup of all 4 banks and settings">Export JSON</button>
+        <button id="importBtn" class="btn-sm" title="Restore banks and settings from a JSON backup">Import JSON</button>
+        <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;">
+      </div>
+    </div>
+
+    <div class="conn-grid">
+      <div class="field">
+        <label>MIDI Output (PC → PSR-I500)</label>
+        <select id="outSel"><option value="">Select output</option></select>
+      </div>
+      <div class="field">
+        <label>MIDI Input (PSR-I500 → PC)</label>
+        <select id="inSel"><option value="">Select input</option></select>
+      </div>
+      <label class="toggle-box" title="Sends CC 122 = 0 (Local OFF) when enabled and restores CC 122 = 127 when unchecked or on tab close">
+        <input type="checkbox" id="thruToggle" checked>
+        <span>Live Key Routing (Local OFF + MIDI Thru)</span>
+      </label>
+    </div>
+  </header>
+
+  <!-- 2. BANK, PAD COUNT & KEYBOARD SHORTCUT TOOLBAR -->
+  <div class="toolbar">
+    <div class="row">
+      <span class="silk fs-hide">Bank</span>
+      <span id="fsStatusDot" class="fs-status-dot" title="MIDI Status"></span>
+      <div class="tabs">
+        <button type="button" class="tab-btn bank-btn active" data-bank="0">B1</button>
+        <button type="button" class="tab-btn bank-btn" data-bank="1">B2</button>
+        <button type="button" class="tab-btn bank-btn" data-bank="2">B3</button>
+        <button type="button" class="tab-btn bank-btn" data-bank="3">B4</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <span class="silk fs-hide">Pads</span>
+      <select id="padCountSelect" class="fs-hide" style="padding:5px 8px;font-size:12px;">
+        <option value="4">4 (4×1)</option>
+        <option value="8">8 (4×2)</option>
+        <option value="12" selected>12 (4×3)</option>
+        <option value="16">16 (4×4)</option>
+      </select>
+      <input id="padCountCustom" class="fs-hide" type="number" min="1" max="16" value="12" style="width:54px;padding:5px 7px;" title="Custom pad count (1–16)">
+      <button type="button" id="kbToggleBtn" class="btn-sm kb-btn on fs-hide">Keys ON</button>
+      <button type="button" id="fsEnterBtn" class="btn-sm btn-fs fs-hide" title="Pads Only Fullscreen Mode">⛶ Pads Fullscreen</button>
+      <button type="button" id="fsExitBtn" class="btn-sm btn-warn fs-exit-btn" title="Exit Fullscreen Mode">✕ Exit Fullscreen</button>
+    </div>
+  </div>
+
+  <!-- 3. RECESSED ROLAND PERFORMANCE PAD MATRIX -->
+  <section class="pad-well">
+    <div class="pad-grid" id="padGrid"></div>
+  </section>
+
+  <!-- 4. COMPACT NUMBER-INPUT TONE & LAYER CONTROLS (NO SLIDERS) -->
+  <section class="section">
+    <div class="row between">
+      <div class="row">
+        <span class="silk" style="color:#fff;">Tone &amp; Layer Settings</span>
+        <span class="silk" id="activePadLabel" style="color:var(--accent);">Bank 1 · Pad 01</span>
+      </div>
+      <div class="row">
+        <label class="toggle-box" style="padding:4px 9px;">
+          <input type="checkbox" id="liveDualOn">
+          <span style="color:var(--dual);font-size:11px;">Dual ON</span>
+        </label>
+        <label class="toggle-box" style="padding:4px 9px;">
+          <input type="checkbox" id="liveSplitOn">
+          <span style="color:var(--split);font-size:11px;">Split ON</span>
+        </label>
+        <div class="row" style="gap:5px;">
+          <span class="silk">Split Pt</span>
+          <input id="liveSplitNote" type="number" min="21" max="108" value="54" style="width:58px;padding:4px 6px;" title="MIDI Note 54 = F#3">
+        </div>
+        <div class="row" style="gap:5px;">
+          <span class="silk">Transpose</span>
+          <input id="liveTranspose" type="number" min="-12" max="12" value="0" style="width:58px;padding:4px 6px;" title="Global Transpose (-12 to +12)">
+        </div>
+      </div>
+    </div>
+
+    <div class="row between">
+      <div class="tabs" id="liveLayerTabs">
+        <button type="button" class="tab-btn active" data-layer="main">Main (Ch 1)</button>
+        <button type="button" class="tab-btn dual-tab" data-layer="dual">Dual (Ch 2)</button>
+        <button type="button" class="tab-btn split-tab" data-layer="split">Split (Ch 3)</button>
+      </div>
+      <div class="row">
+        <button type="button" id="resetFxBtn" class="btn-sm">Reset FX (64)</button>
+        <button type="button" id="sendLayerBtn" class="btn-sm" disabled>Send Layer</button>
+        <button type="button" id="sendAllLayersBtn" class="btn-primary btn-sm" disabled>Send All 3 Layers</button>
+        <button type="button" id="testC4Btn" class="btn-sm" disabled>Test C4</button>
+      </div>
+    </div>
+
+    <div class="layer-card">
+      <div class="param-grid-voice">
+        <div class="field"><label>MIDI Ch (1–16)</label><input id="lv_ch" type="number" min="1" max="16"></div>
+        <div class="field"><label>MSB (CC 0)</label><input id="lv_msb" type="number" min="0" max="127"></div>
+        <div class="field"><label>LSB (CC 32)</label><input id="lv_lsb" type="number" min="0" max="127"></div>
+        <div class="field"><label>Program (0–127)</label><input id="lv_pg" type="number" min="0" max="127"></div>
+        <div class="field"><label>Octave (-2..+2)</label><input id="lv_oct" type="number" min="-2" max="2"></div>
+        <div class="field"><label>Volume (CC 7)</label><input id="lv_vol" type="number" min="0" max="127"></div>
+      </div>
+      <div class="param-grid">
+        <div class="field"><label>Pan (CC 10)</label><input id="lv_pan" type="number" min="0" max="127"></div>
+        <div class="field"><label>Reverb (CC 91)</label><input id="lv_rev" type="number" min="0" max="127"></div>
+        <div class="field"><label>Chorus (CC 93)</label><input id="lv_cho" type="number" min="0" max="127"></div>
+        <div class="field"><label>Attack (CC 73)</label><input id="lv_atk" type="number" min="0" max="127"></div>
+        <div class="field"><label>Release (CC 72)</label><input id="lv_rel" type="number" min="0" max="127"></div>
+        <div class="field"><label>Cutoff (CC 74)</label><input id="lv_cut" type="number" min="0" max="127"></div>
+        <div class="field"><label>Resonance (CC 71)</label><input id="lv_res" type="number" min="0" max="127"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. COLLAPSIBLE MIDI I/O MONITOR -->
+  <section class="section">
+    <div class="row between">
+      <button type="button" id="toggleMonitorBtn" class="btn-sm">Show MIDI I/O Monitor</button>
+      <div class="row">
+        <button type="button" id="monTestNoteBtn" class="btn-sm" disabled>Test Note (C4)</button>
+        <button type="button" id="clearMonBtn" class="btn-sm">Clear</button>
+      </div>
+    </div>
+    <div id="monitorPanel" class="log-grid hidden">
+      <div class="field">
+        <label id="inMonLabel">Incoming MIDI (PSR-I500 → PC)</label>
+        <div id="inLog" class="log-box">Waiting for MIDI input…</div>
+      </div>
+      <div class="field">
+        <label>Outgoing MIDI (PC → PSR-I500)</label>
+        <div id="outLog" class="log-box">No messages sent yet.</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- EDIT PAD MODAL -->
+<div id="editModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="row between">
+      <div>
+        <div class="silk" id="editSub">Bank 1 · Pad 01</div>
+        <h2 style="margin:2px 0 0;font-size:16px;">Edit Performance Pad</h2>
+      </div>
+      <button type="button" id="closeModalBtn" class="btn-sm">✕</button>
+    </div>
+
+    <div class="row between" style="align-items:stretch;gap:12px;">
+      <div style="flex:1;display:flex;flex-direction:column;gap:10px;">
+        <div class="field">
+          <label>Pad Name</label>
+          <input id="ed_name" type="text" maxlength="28">
+        </div>
+        <div>
+          <div class="silk" style="margin-bottom:5px;">Custom LED Color</div>
+          <div class="row">
+            <input id="ed_color" type="color" value="#38bdf8" style="width:48px;height:34px;padding:2px;cursor:pointer;">
+            <input id="ed_hex" type="text" value="#38bdf8" maxlength="7" style="width:98px;font-family:var(--mono);">
+          </div>
+          <div class="swatches" id="swatchRow"></div>
+        </div>
+        <div>
+          <div class="silk" style="margin-bottom:5px;">Laptop Keyboard Shortcut</div>
+          <div class="row">
+            <input id="ed_shortcut" type="text" readonly placeholder="None" style="width:88px;font-family:var(--mono);text-align:center;text-transform:uppercase;">
+            <button type="button" id="captureKeyBtn" class="btn-sm">Press any key...</button>
+            <button type="button" id="clearKeyBtn" class="btn-sm">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="preview-pad" id="ed_preview">
+        <div class="pad-top">
+          <span class="pad-num">LED PREVIEW</span>
+          <span class="pad-led" id="ed_prevLed"></span>
+        </div>
+        <div class="pad-name" id="ed_prevName" style="margin:14px 0 6px;">Grand Piano</div>
+        <div class="silk" id="ed_prevHex">#38bdf8</div>
+      </div>
+    </div>
+
+    <div class="row between">
+      <div class="tabs" id="modalLayerTabs">
+        <button type="button" class="tab-btn active" data-layer="main">Main (Ch 1)</button>
+        <button type="button" class="tab-btn dual-tab" data-layer="dual">Dual (Ch 2)</button>
+        <button type="button" class="tab-btn split-tab" data-layer="split">Split (Ch 3)</button>
+      </div>
+      <div class="row">
+        <label class="toggle-box" style="padding:4px 8px;">
+          <input type="checkbox" id="ed_dual_on">
+          <span style="color:var(--dual);font-size:11px;">Dual ON</span>
+        </label>
+        <label class="toggle-box" style="padding:4px 8px;">
+          <input type="checkbox" id="ed_split_on">
+          <span style="color:var(--split);font-size:11px;">Split ON</span>
+        </label>
+        <div class="row" style="gap:4px;">
+          <span class="silk">Split Pt</span>
+          <input id="ed_split_note" type="number" min="21" max="108" value="54" style="width:58px;padding:4px 6px;">
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-card">
+      <div class="param-grid-voice">
+        <div class="field"><label>MIDI Ch (1–16)</label><input id="ed_ch" type="number" min="1" max="16"></div>
+        <div class="field"><label>MSB (CC 0)</label><input id="ed_msb" type="number" min="0" max="127"></div>
+        <div class="field"><label>LSB (CC 32)</label><input id="ed_lsb" type="number" min="0" max="127"></div>
+        <div class="field"><label>Program (0–127)</label><input id="ed_pg" type="number" min="0" max="127"></div>
+        <div class="field"><label>Octave (-2..+2)</label><input id="ed_oct" type="number" min="-2" max="2"></div>
+        <div class="field"><label>Volume (CC 7)</label><input id="ed_vol" type="number" min="0" max="127"></div>
+      </div>
+      <div class="param-grid">
+        <div class="field"><label>Pan (CC 10)</label><input id="ed_pan" type="number" min="0" max="127"></div>
+        <div class="field"><label>Reverb (CC 91)</label><input id="ed_rev" type="number" min="0" max="127"></div>
+        <div class="field"><label>Chorus (CC 93)</label><input id="ed_cho" type="number" min="0" max="127"></div>
+        <div class="field"><label>Attack (CC 73)</label><input id="ed_atk" type="number" min="0" max="127"></div>
+        <div class="field"><label>Release (CC 72)</label><input id="ed_rel" type="number" min="0" max="127"></div>
+        <div class="field"><label>Cutoff (CC 74)</label><input id="ed_cut" type="number" min="0" max="127"></div>
+        <div class="field"><label>Resonance (CC 71)</label><input id="ed_res" type="number" min="0" max="127"></div>
+      </div>
+    </div>
+
+    <div class="row between" style="margin-top:4px;">
+      <button type="button" id="resetPadBtn" class="btn-warn btn-sm">Reset Pad</button>
+      <div class="row">
+        <button type="button" id="cancelPadBtn" class="btn-sm">Cancel</button>
+        <button type="button" id="savePadBtn" class="btn-primary btn-sm">Save Pad</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, Math.round(Number(n) || 0)));
+
+  const STORAGE_KEY = 'midi-cmd-pro-psri500-v5';
+  const PAD_COUNT_KEY = 'midi-cmd-pro-padcount-v5';
+  const KB_KEY = 'midi-cmd-pro-kb-v5';
+  const TOTAL_SLOTS = 16;
+
+  const SWATCHES = [
+    '#38bdf8', '#06b6d4', '#10b981',
+    '#84cc16', '#ffb020', '#ff6b2b',
+    '#ff3b5c', '#ec4899', '#a855f7'
+  ];
+
+  const DEFAULT_KEYS = [
+    '1', '2', '3', '4',
+    'Q', 'W', 'E', 'R',
+    'A', 'S', 'D', 'F',
+    'Z', 'X', 'C', 'V'
+  ];
+
+  const CC_FIELDS = [
+    ['vol', 7],
+    ['pan', 10],
+    ['rev', 91],
+    ['cho', 93],
+    ['atk', 73],
+    ['rel', 72],
+    ['cut', 74],
+    ['res', 71]
+  ];
+
+  function mkLayer(ch, msb, lsb, pg, vol = 100) {
+    return {
+      ch, msb, lsb, pg,
+      vol, pan: 64, rev: 40, cho: 0,
+      atk: 64, rel: 64, cut: 64, res: 64,
+      oct: 0
+    };
+  }
+
+  function mkPad(name, color, msb, lsb, pg, shortcut = '') {
+    return {
+      name,
+      color,
+      shortcut,
+      dualOn: false,
+      splitOn: false,
+      splitNote: 54,
+      transpose: 0,
+      main: mkLayer(1, msb, lsb, pg, 100),
+      dual: mkLayer(2, 0, 0, 48, 70),
+      split: mkLayer(3, 0, 0, 32, 95)
+    };
+  }
+
+  function defaultBanks() {
+    const b1 = [
+      mkPad('Grand Piano',       '#38bdf8', 0, 0, 0,   DEFAULT_KEYS[0]),
+      mkPad('Electric Piano',    '#06b6d4', 0, 0, 4,   DEFAULT_KEYS[1]),
+      mkPad('String Ensemble 1', '#a855f7', 0, 0, 48,  DEFAULT_KEYS[2]),
+      mkPad('Slow Strings',      '#ec4899', 0, 0, 49,  DEFAULT_KEYS[3]),
+      mkPad('Church Organ',      '#ffb020', 0, 0, 19,  DEFAULT_KEYS[4]),
+      mkPad('Nylon Guitar',      '#10b981', 0, 0, 24,  DEFAULT_KEYS[5]),
+      mkPad('Harmonium / Reed',  '#ff6b2b', 0, 0, 20,  DEFAULT_KEYS[6]),
+      mkPad('Synth Pad',         '#84cc16', 0, 0, 89,  DEFAULT_KEYS[7]),
+      mkPad('Flute',             '#38bdf8', 0, 0, 73,  DEFAULT_KEYS[8]),
+      mkPad('Sitar',             '#ffb020', 0, 0, 104, DEFAULT_KEYS[9]),
+      mkPad('Brass Section',     '#ff6b2b', 0, 0, 61,  DEFAULT_KEYS[10]),
+      mkPad('Warm Pad',          '#10b981', 0, 0, 89,  DEFAULT_KEYS[11]),
+      mkPad('Acoustic Bass',     '#84cc16', 0, 0, 32,  DEFAULT_KEYS[12]),
+      mkPad('Vibraphone',        '#06b6d4', 0, 0, 11,  DEFAULT_KEYS[13]),
+      mkPad('Choir Aahs',        '#a855f7', 0, 0, 52,  DEFAULT_KEYS[14]),
+      mkPad('Synth Brass',       '#ff3b5c', 0, 0, 62,  DEFAULT_KEYS[15])
+    ];
+    const makeEmptyBank = bi => Array.from({ length: TOTAL_SLOTS }, (_, i) =>
+      mkPad(`User ${bi + 1}-${String(i + 1).padStart(2, '0')}`, SWATCHES[i % SWATCHES.length], 0, 0, 0, DEFAULT_KEYS[i] || '')
+    );
+    return [b1, makeEmptyBank(1), makeEmptyBank(2), makeEmptyBank(3)];
+  }
+
+  function sanitizeLayer(l, fallback) {
+    if (!l) return { ...fallback };
+    return {
+      ch: clamp(l.ch ?? fallback.ch, 1, 16),
+      msb: clamp(l.msb ?? fallback.msb, 0, 127),
+      lsb: clamp(l.lsb ?? fallback.lsb, 0, 127),
+      pg: clamp(l.pg ?? fallback.pg, 0, 127),
+      vol: clamp(l.vol ?? fallback.vol, 0, 127),
+      pan: clamp(l.pan ?? fallback.pan, 0, 127),
+      rev: clamp(l.rev ?? fallback.rev, 0, 127),
+      cho: clamp(l.cho ?? fallback.cho, 0, 127),
+      atk: clamp(l.atk ?? fallback.atk, 0, 127),
+      rel: clamp(l.rel ?? fallback.rel, 0, 127),
+      cut: clamp(l.cut ?? fallback.cut, 0, 127),
+      res: clamp(l.res ?? fallback.res, 0, 127),
+      oct: clamp(l.oct ?? fallback.oct, -2, 2)
+    };
+  }
+
+  function loadBanks() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultBanks();
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || parsed.length !== 4) return defaultBanks();
+      const fbAll = defaultBanks();
+      return parsed.map((bank, bi) =>
+        Array.from({ length: TOTAL_SLOTS }, (_, pi) => {
+          const p = bank && bank[pi];
+          const fb = fbAll[bi][pi];
+          if (!p) return fb;
+          return {
+            name: p.name || fb.name,
+            color: p.color || fb.color,
+            shortcut: typeof p.shortcut === 'string' ? p.shortcut : fb.shortcut,
+            dualOn: !!p.dualOn,
+            splitOn: !!p.splitOn,
+            splitNote: clamp(p.splitNote ?? 54, 21, 108),
+            transpose: clamp(p.transpose ?? 0, -12, 12),
+            main: sanitizeLayer(p.main, fb.main),
+            dual: sanitizeLayer(p.dual, fb.dual),
+            split: sanitizeLayer(p.split, fb.split)
+          };
+        })
+      );
+    } catch {
+      return defaultBanks();
+    }
+  }
+
+  function saveBanks() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(banks)); } catch {}
+  }
+
+  let banks = loadBanks();
+  let currentBank = 0;
+  let activePadIdx = 0;
+  let liveLayer = 'main';
+  let modalLayer = 'main';
+  let padCount = (() => {
+    try { return clamp(localStorage.getItem(PAD_COUNT_KEY) || 12, 1, 16); } catch { return 12; }
+  })();
+  let kbEnabled = (() => {
+    try { return localStorage.getItem(KB_KEY) !== '0'; } catch { return true; }
+  })();
+
+  let midiAccess = null;
+  let activeInput = null;
+  let editTarget = { bank: 0, pad: 0 };
+  let editDraft = null;
+  let capturingShortcut = false;
+  let toastTimer = null;
+
+  function activePad() { return banks[currentBank][activePadIdx]; }
+
+  function toast(msg, type = '') {
+    const el = $('toast');
+    el.textContent = msg;
+    el.className = `toast show ${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  function setStatus(text, cls = '') {
+    $('statusText').textContent = text;
+    $('statusPill').className = `status-pill ${cls}`;
+    const dot = $('fsStatusDot');
+    if (dot) dot.className = `fs-status-dot ${cls}`;
+  }
+
+  function getInputs() { return midiAccess ? [...midiAccess.inputs.values()] : []; }
+  function getOutputs() { return midiAccess ? [...midiAccess.outputs.values()] : []; }
+  function getOut() { return getOutputs().find(x => x.id === $('outSel').value) || null; }
+
+  function logOut(msg) { $('outLog').textContent = msg + '\n' + $('outLog').textContent.slice(0, 1800); }
+  function logIn(msg) { $('inLog').textContent = msg + '\n' + $('inLog').textContent.slice(0, 1800); }
+
+  function setLocalControl(on) {
+    const out = getOut();
+    if (!out) return;
+    out.send([176, 122, on ? 127 : 0]);
+    logOut(`Local Control → ${on ? 'ON' : 'OFF'} (CC 122 = ${on ? 127 : 0})`);
+  }
+
+  function sendCC(ch1to16, cc, val) {
+    const out = getOut();
+    if (!out) return;
+    const c = clamp(ch1to16, 1, 16) - 1;
+    out.send([176 + c, cc, clamp(val, 0, 127)]);
+  }
+
+  function sendLayerMIDI(layer, label) {
+    const out = getOut();
+    if (!out) return;
+    const c = clamp(layer.ch, 1, 16) - 1;
+    if ($('thruToggle').checked) out.send([176, 122, 0]);
+    out.send([176 + c, 0, clamp(layer.msb, 0, 127)]);
+    out.send([176 + c, 32, clamp(layer.lsb, 0, 127)]);
+    setTimeout(() => {
+      out.send([192 + c, clamp(layer.pg, 0, 127)]);
+      CC_FIELDS.forEach(([key, cc]) => {
+        out.send([176 + c, cc, clamp(layer[key], 0, 127)]);
+      });
+    }, 15);
+    logOut(`${label} (Ch ${layer.ch}): MSB ${layer.msb}, LSB ${layer.lsb}, PC ${layer.pg} + FX`);
+  }
+
+  function sendAllLayers(pad, forceAll = false) {
+    const out = getOut();
+    if (!out) return;
+    sendLayerMIDI(pad.main, 'MAIN');
+    if (forceAll || pad.dualOn) {
+      setTimeout(() => sendLayerMIDI(pad.dual, 'DUAL'), 45);
+    }
+    if (forceAll || pad.splitOn) {
+      setTimeout(() => sendLayerMIDI(pad.split, 'SPLIT'), 90);
+    }
+    setStatus(`Sent: ${pad.name}`, 'sent');
+  }
+
+  function updateButtons() {
+    const hasOut = !!$('outSel').value;
+    ['panicBtn', 'sendLayerBtn', 'sendAllLayersBtn', 'testC4Btn', 'monTestNoteBtn'].forEach(id => {
+      $(id).disabled = !hasOut;
+    });
+    if (hasOut) {
+      setStatus('Connected', 'ok');
+      if ($('thruToggle').checked) setLocalControl(false);
+    } else if (midiAccess) {
+      setStatus('No output selected', '');
+    }
+  }
+
+  function refreshDevices() {
+    const prevOut = $('outSel').value;
+    const prevIn = $('inSel').value;
+    $('outSel').innerHTML = '<option value="">Select output</option>';
+    $('inSel').innerHTML = '<option value="">Select input</option>';
+
+    getOutputs().forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.id;
+      o.textContent = d.name || `Output ${i + 1}`;
+      $('outSel').append(o);
+    });
+    getInputs().forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.id;
+      o.textContent = d.name || `Input ${i + 1}`;
+      $('inSel').append(o);
+    });
+
+    if (getOutputs().some(d => d.id === prevOut)) $('outSel').value = prevOut;
+    else if (getOutputs().length === 1) $('outSel').value = getOutputs()[0].id;
+
+    if (getInputs().some(d => d.id === prevIn)) $('inSel').value = prevIn;
+    else if (getInputs().length === 1) $('inSel').value = getInputs()[0].id;
+
+    updateButtons();
+    attachInput();
+  }
+
+  async function connectMIDI() {
+    if (!navigator.requestMIDIAccess) {
+      setStatus('Web MIDI unsupported', '');
+      return toast('Use desktop or Android Chrome/Edge');
+    }
+    try {
+      midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+      midiAccess.onstatechange = refreshDevices;
+      $('refreshBtn').disabled = false;
+      refreshDevices();
+      toast('USB MIDI Connected', 'ok');
+    } catch (e) {
+      setStatus('Permission denied', '');
+      toast(e.message || 'MIDI permission failed');
+    }
+  }
+
+  function attachInput() {
+    if (activeInput) activeInput.onmidimessage = null;
+    activeInput = getInputs().find(x => x.id === $('inSel').value) || null;
+    $('inMonLabel').textContent = activeInput
+      ? `Incoming MIDI (${activeInput.name})`
+      : 'Incoming MIDI (No input selected)';
+    if (!activeInput) return;
+
+    activeInput.onmidimessage = e => {
+      const b = [...e.data];
+      const t = b[0] & 240;
+      const ch = (b[0] & 15) + 1;
+      let msg = `Bytes: ${b.join(' ')}`;
+      if (t === 144 && b[2]) msg = `Note ON  · ch ${ch} · note ${b[1]} · vel ${b[2]}`;
+      else if (t === 128 || (t === 144 && b[2] === 0)) msg = `Note OFF · ch ${ch} · note ${b[1]}`;
+      else if (t === 176) msg = `CC ${b[1]}    · ch ${ch} · val ${b[2]}`;
+      else if (t === 192) msg = `PC ${b[1]}    · ch ${ch}`;
+      logIn(msg);
+
+      if (!$('thruToggle').checked) return;
+      const out = getOut();
+      if (!out) return;
+
+      const p = activePad();
+      const trans = clamp(p.transpose, -12, 12);
+      const splitPt = clamp(p.splitNote, 21, 108);
+      const mCh = clamp(p.main.ch, 1, 16) - 1;
+      const dCh = clamp(p.dual.ch, 1, 16) - 1;
+      const sCh = clamp(p.split.ch, 1, 16) - 1;
+
+      if (t === 144 || t === 128) {
+        const rawNote = b[1], vel = b[2];
+        if (p.splitOn && rawNote < splitPt) {
+          const ns = clamp(rawNote + trans + p.split.oct * 12, 0, 127);
+          out.send([t + sCh, ns, vel]);
+        } else {
+          const nm = clamp(rawNote + trans + p.main.oct * 12, 0, 127);
+          out.send([t + mCh, nm, vel]);
+          if (p.dualOn && dCh !== mCh) {
+            const nd = clamp(rawNote + trans + p.dual.oct * 12, 0, 127);
+            out.send([t + dCh, nd, vel]);
+          }
+        }
+      } else if (t === 176 || t === 224) {
+        const m = b.length === 3 ? [t + mCh, b[1], b[2]] : [t + mCh, b[1]];
+        out.send(m);
+        if (p.dualOn && dCh !== mCh) {
+          out.send(b.length === 3 ? [t + dCh, b[1], b[2]] : [t + dCh, b[1]]);
+        }
+        if (p.splitOn && t === 176 && b[1] === 64) {
+          out.send([t + sCh, b[1], b[2]]);
+        }
+      }
+    };
+  }
+
+  function flashPadEl(index) {
+    const el = $('padGrid').querySelector(`[data-pad-index="${index}"]`);
+    if (!el) return;
+    el.classList.remove('led-flash');
+    void el.offsetWidth;
+    el.classList.add('led-flash');
+  }
+
+  function renderPads() {
+    const grid = $('padGrid');
+    grid.innerHTML = '';
+    const bank = banks[currentBank];
+    for (let i = 0; i < padCount; i++) {
+      const p = bank[i];
+      const card = document.createElement('div');
+      card.className = 'roland-pad' + (i === activePadIdx ? ' active-pad' : '');
+      card.style.setProperty('--pad-color', p.color || '#38bdf8');
+      card.dataset.padIndex = String(i);
+
+      const scBadge = p.shortcut ? `<span class="pad-key">[${p.shortcut.replace(/</g, '&lt;')}]</span>` : '';
+      card.innerHTML = `
+        <div class="pad-top">
+          <div class="pad-top-left">
+            <span class="pad-num">${String(i + 1).padStart(2, '0')}</span>
+            ${scBadge}
+          </div>
+          <span class="pad-led"></span>
+          <button type="button" class="pad-edit-btn" title="Edit Pad" aria-label="Edit Pad">✎</button>
+        </div>
+        <div class="pad-name">${p.name.replace(/</g, '&lt;')}</div>
+        <div class="pad-meta">
+          <span>${p.main.msb}/${p.main.lsb}/${p.main.pg}</span>
+          <span>
+            ${p.dualOn ? '<span class="badge badge-dual">D</span> ' : ''}
+            ${p.splitOn ? '<span class="badge badge-split">S</span>' : ''}
+          </span>
+        </div>
+      `;
+
+      card.addEventListener('click', e => {
+        if (e.target.closest('.pad-edit-btn')) {
+          e.stopPropagation();
+          openEditModal(currentBank, i);
+          return;
+        }
+        triggerPad(currentBank, i);
+      });
+
+      grid.append(card);
+    }
+  }
+
+  function syncLivePanel() {
+    const p = activePad();
+    const L = p[liveLayer];
+    $('activePadLabel').textContent = `B${currentBank + 1} · Pad ${String(activePadIdx + 1).padStart(2, '0')} · ${p.name}`;
+    $('liveDualOn').checked = !!p.dualOn;
+    $('liveSplitOn').checked = !!p.splitOn;
+    $('liveSplitNote').value = p.splitNote;
+    $('liveTranspose').value = p.transpose;
+
+    document.querySelectorAll('#liveLayerTabs .tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.layer === liveLayer);
+    });
+
+    $('lv_ch').value = L.ch;
+    $('lv_msb').value = L.msb;
+    $('lv_lsb').value = L.lsb;
+    $('lv_pg').value = L.pg;
+    $('lv_oct').value = L.oct;
+    CC_FIELDS.forEach(([k]) => { $('lv_' + k).value = L[k]; });
+  }
+
+  function triggerPad(bIdx, pIdx) {
+    currentBank = bIdx;
+    activePadIdx = pIdx;
+    renderPads();
+    syncLivePanel();
+    flashPadEl(pIdx);
+
+    const p = activePad();
+    if (getOut()) {
+      sendAllLayers(p, false);
+      toast(`${p.name}`, 'ok');
+    } else {
+      toast(`${p.name} (connect MIDI to send)`);
+    }
+  }
+
+  // Live Tone Panel bindings (Compact Number Inputs -> live MIDI CC)
+  document.querySelectorAll('#liveLayerTabs .tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      liveLayer = btn.dataset.layer;
+      syncLivePanel();
+    };
+  });
+
+  $('liveDualOn').onchange = e => { activePad().dualOn = e.target.checked; saveBanks(); renderPads(); };
+  $('liveSplitOn').onchange = e => { activePad().splitOn = e.target.checked; saveBanks(); renderPads(); };
+  $('liveSplitNote').onchange = e => {
+    const v = clamp(e.target.value, 21, 108);
+    e.target.value = v;
+    activePad().splitNote = v;
+    saveBanks();
+  };
+  $('liveTranspose').onchange = e => {
+    const v = clamp(e.target.value, -12, 12);
+    e.target.value = v;
+    activePad().transpose = v;
+    saveBanks();
+  };
+
+  [['ch', 1, 16], ['msb', 0, 127], ['lsb', 0, 127], ['pg', 0, 127], ['oct', -2, 2]].forEach(([k, min, max]) => {
+    $('lv_' + k).addEventListener('change', e => {
+      const v = clamp(e.target.value, min, max);
+      e.target.value = v;
+      activePad()[liveLayer][k] = v;
+      saveBanks();
+      renderPads();
+      if (k === 'msb' || k === 'lsb' || k === 'pg') {
+        sendLayerMIDI(activePad()[liveLayer], liveLayer.toUpperCase());
+      }
+    });
+  });
+
+  CC_FIELDS.forEach(([k, cc]) => {
+    $('lv_' + k).addEventListener('change', e => {
+      const v = clamp(e.target.value, 0, 127);
+      e.target.value = v;
+      const L = activePad()[liveLayer];
+      L[k] = v;
+      saveBanks();
+      sendCC(L.ch, cc, v);
+      logOut(`${liveLayer.toUpperCase()} CC ${cc} → ${v} (Ch ${L.ch})`);
+    });
+  });
+
+  $('resetFxBtn').onclick = () => {
+    const L = activePad()[liveLayer];
+    ['pan', 'atk', 'rel', 'cut', 'res'].forEach(k => { L[k] = 64; });
+    saveBanks();
+    syncLivePanel();
+    [10, 73, 72, 74, 71].forEach(cc => sendCC(L.ch, cc, 64));
+    logOut(`${liveLayer.toUpperCase()} FX reset to neutral 64 (Ch ${L.ch})`);
+    toast('FX reset to neutral 64', 'ok');
+  };
+
+  $('sendLayerBtn').onclick = () => {
+    sendLayerMIDI(activePad()[liveLayer], liveLayer.toUpperCase());
+    toast(`${liveLayer.toUpperCase()} layer sent`, 'ok');
+  };
+  $('sendAllLayersBtn').onclick = () => {
+    sendAllLayers(activePad(), true);
+    toast('All 3 layers sent', 'ok');
+  };
+
+  function playTestC4(ch1to16) {
+    const out = getOut();
+    if (!out) return toast('Select a MIDI Output first');
+    const c = clamp(ch1to16, 1, 16) - 1;
+    out.send([144 + c, 60, 100]);
+    setTimeout(() => out.send([128 + c, 60, 0]), 400);
+    logOut(`Sent Test Note C4 on Ch ${c + 1}`);
+  }
+  $('testC4Btn').onclick = () => playTestC4(activePad()[liveLayer].ch);
+  $('monTestNoteBtn').onclick = () => playTestC4(activePad().main.ch);
+
+  // Pad Count, Banks, Keyboard toggle
+  function updatePadCount(n) {
+    padCount = clamp(n, 1, 16);
+    $('padCountCustom').value = padCount;
+    $('padCountSelect').value = [4, 8, 12, 16].includes(padCount) ? String(padCount) : '12';
+    if (activePadIdx >= padCount) activePadIdx = 0;
+    try { localStorage.setItem(PAD_COUNT_KEY, String(padCount)); } catch {}
+    renderPads();
+    syncLivePanel();
+  }
+  $('padCountSelect').onchange = e => updatePadCount(e.target.value);
+  $('padCountCustom').onchange = e => updatePadCount(e.target.value);
+
+  document.querySelectorAll('.bank-btn').forEach(btn => {
+    btn.onclick = () => {
+      currentBank = Number(btn.dataset.bank);
+      activePadIdx = 0;
+      document.querySelectorAll('.bank-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderPads();
+      syncLivePanel();
+    };
+  });
+
+  function updateKbButton() {
+    $('kbToggleBtn').textContent = kbEnabled ? 'Keys ON' : 'Keys OFF';
+    $('kbToggleBtn').classList.toggle('on', kbEnabled);
+  }
+  $('kbToggleBtn').onclick = () => {
+    kbEnabled = !kbEnabled;
+    try { localStorage.setItem(KB_KEY, kbEnabled ? '1' : '0'); } catch {}
+    updateKbButton();
+    toast(kbEnabled ? 'Keyboard shortcuts ON' : 'Keyboard shortcuts OFF');
+  };
+
+  // Edit Pad Modal
+  function renderSwatches() {
+    const row = $('swatchRow');
+    row.innerHTML = '';
+    SWATCHES.forEach(hex => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.style.background = hex;
+      b.title = hex;
+      b.onclick = () => setModalColor(hex);
+      row.append(b);
+    });
+  }
+
+  function setModalColor(hex) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+    editDraft.color = hex;
+    $('ed_color').value = hex;
+    $('ed_hex').value = hex;
+    $('ed_preview').style.setProperty('--pad-color', hex);
+    $('ed_prevLed').style.background = hex;
+    $('ed_prevLed').style.boxShadow = `0 0 8px ${hex}`;
+    $('ed_prevHex').textContent = hex;
+  }
+
+  function syncModalLayerFields() {
+    const L = editDraft[modalLayer];
+    document.querySelectorAll('#modalLayerTabs .tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.layer === modalLayer);
+    });
+    $('ed_ch').value = L.ch;
+    $('ed_msb').value = L.msb;
+    $('ed_lsb').value = L.lsb;
+    $('ed_pg').value = L.pg;
+    $('ed_oct').value = L.oct;
+    CC_FIELDS.forEach(([k]) => { $('ed_' + k).value = L[k]; });
+  }
+
+  function commitModalLayerFields() {
+    const L = editDraft[modalLayer];
+    L.ch = clamp($('ed_ch').value, 1, 16);
+    L.msb = clamp($('ed_msb').value, 0, 127);
+    L.lsb = clamp($('ed_lsb').value, 0, 127);
+    L.pg = clamp($('ed_pg').value, 0, 127);
+    L.oct = clamp($('ed_oct').value, -2, 2);
+    CC_FIELDS.forEach(([k]) => { L[k] = clamp($('ed_' + k).value, 0, 127); });
+  }
+
+  document.querySelectorAll('#modalLayerTabs .tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      commitModalLayerFields();
+      modalLayer = btn.dataset.layer;
+      syncModalLayerFields();
+    };
+  });
+
+  function openEditModal(bIdx, pIdx) {
+    editTarget = { bank: bIdx, pad: pIdx };
+    editDraft = JSON.parse(JSON.stringify(banks[bIdx][pIdx]));
+    modalLayer = 'main';
+    capturingShortcut = false;
+    $('captureKeyBtn').textContent = 'Press any key...';
+    $('captureKeyBtn').classList.remove('btn-primary');
+
+    $('editSub').textContent = `Bank ${bIdx + 1} · Pad ${String(pIdx + 1).padStart(2, '0')}`;
+    $('ed_name').value = editDraft.name;
+    $('ed_prevName').textContent = editDraft.name;
+    $('ed_shortcut').value = editDraft.shortcut || '';
+    setModalColor(editDraft.color || '#38bdf8');
+    $('ed_dual_on').checked = !!editDraft.dualOn;
+    $('ed_split_on').checked = !!editDraft.splitOn;
+    $('ed_split_note').value = editDraft.splitNote ?? 54;
+    syncModalLayerFields();
+
+    $('editModal').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    capturingShortcut = false;
+    $('captureKeyBtn').textContent = 'Press any key...';
+    $('captureKeyBtn').classList.remove('btn-primary');
+    $('editModal').classList.add('hidden');
+  }
+
+  $('ed_name').oninput = e => { $('ed_prevName').textContent = e.target.value || 'Pad'; };
+  $('ed_color').oninput = e => setModalColor(e.target.value);
+  $('ed_hex').oninput = e => { if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) setModalColor(e.target.value); };
+
+  $('captureKeyBtn').onclick = () => {
+    capturingShortcut = true;
+    $('captureKeyBtn').textContent = 'Waiting for key...';
+    $('captureKeyBtn').classList.add('btn-primary');
+  };
+  $('clearKeyBtn').onclick = () => {
+    capturingShortcut = false;
+    $('captureKeyBtn').textContent = 'Press any key...';
+    $('captureKeyBtn').classList.remove('btn-primary');
+    $('ed_shortcut').value = '';
+  };
+
+  $('savePadBtn').onclick = () => {
+    commitModalLayerFields();
+    editDraft.name = $('ed_name').value.trim() || `Pad ${editTarget.pad + 1}`;
+    editDraft.shortcut = $('ed_shortcut').value.trim().toUpperCase();
+    editDraft.dualOn = $('ed_dual_on').checked;
+    editDraft.splitOn = $('ed_split_on').checked;
+    editDraft.splitNote = clamp($('ed_split_note').value, 21, 108);
+    banks[editTarget.bank][editTarget.pad] = JSON.parse(JSON.stringify(editDraft));
+    saveBanks();
+    renderPads();
+    syncLivePanel();
+    closeModal();
+    toast('Pad saved', 'ok');
+  };
+
+  $('resetPadBtn').onclick = () => {
+    editDraft = JSON.parse(JSON.stringify(defaultBanks()[editTarget.bank][editTarget.pad]));
+    $('ed_name').value = editDraft.name;
+    $('ed_prevName').textContent = editDraft.name;
+    $('ed_shortcut').value = editDraft.shortcut || '';
+    setModalColor(editDraft.color);
+    $('ed_dual_on').checked = false;
+    $('ed_split_on').checked = false;
+    $('ed_split_note').value = editDraft.splitNote;
+    syncModalLayerFields();
+    toast('Pad reset to default');
+  };
+
+  $('closeModalBtn').onclick = closeModal;
+  $('cancelPadBtn').onclick = closeModal;
+
+  // Header & Monitor events
+  $('connectBtn').onclick = connectMIDI;
+  $('refreshBtn').onclick = refreshDevices;
+  $('outSel').onchange = updateButtons;
+  $('inSel').onchange = attachInput;
+  $('thruToggle').onchange = () => setLocalControl(!$('thruToggle').checked);
+
+  // Export JSON backup
+  $('exportBtn').onclick = () => {
+    try {
+      const payload = {
+        app: 'MIDI Commander Pro',
+        version: 5,
+        exportedAt: new Date().toISOString(),
+        padCount,
+        keysEnabled: kbEnabled,
+        banks
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `midi-commander-backup-${stamp}.json`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Backup exported', 'ok');
+      toast('Backup exported (.json)', 'ok');
+      logOut(`Exported JSON backup (${padCount} pads × 4 banks)`);
+    } catch (err) {
+      toast('Export failed: ' + (err.message || 'error'));
+    }
+  };
+
+  // Import JSON backup
+  $('importBtn').onclick = () => {
+    $('importFileInput').value = '';
+    $('importFileInput').click();
+  };
+
+  $('importFileInput').onchange = e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || ''));
+        const importedBanks = Array.isArray(data) ? data : data.banks;
+        if (!Array.isArray(importedBanks) || importedBanks.length !== 4) {
+          throw new Error('Invalid backup: expected 4 banks.');
+        }
+
+        const fbAll = defaultBanks();
+        banks = importedBanks.map((bank, bi) => {
+          if (!Array.isArray(bank)) throw new Error(`Invalid bank ${bi + 1} format.`);
+          return Array.from({ length: TOTAL_SLOTS }, (_, pi) => {
+            const p = bank[pi];
+            const fb = fbAll[bi][pi];
+            if (!p || typeof p !== 'object') return fb;
+            return {
+              name: typeof p.name === 'string' && p.name.trim() ? p.name.trim() : fb.name,
+              color: typeof p.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : fb.color,
+              shortcut: typeof p.shortcut === 'string' ? p.shortcut.trim().toUpperCase() : fb.shortcut,
+              dualOn: !!p.dualOn,
+              splitOn: !!p.splitOn,
+              splitNote: clamp(p.splitNote ?? 54, 21, 108),
+              transpose: clamp(p.transpose ?? 0, -12, 12),
+              main: sanitizeLayer(p.main, fb.main),
+              dual: sanitizeLayer(p.dual, fb.dual),
+              split: sanitizeLayer(p.split, fb.split)
+            };
+          });
+        });
+
+        saveBanks();
+
+        if (!Array.isArray(data)) {
+          if (data.padCount !== undefined) {
+            padCount = clamp(data.padCount, 1, 16);
+            try { localStorage.setItem(PAD_COUNT_KEY, String(padCount)); } catch {}
+          }
+          if (typeof data.keysEnabled === 'boolean') {
+            kbEnabled = data.keysEnabled;
+            try { localStorage.setItem(KB_KEY, kbEnabled ? '1' : '0'); } catch {}
+          }
+        }
+
+        if (activePadIdx >= padCount) activePadIdx = 0;
+        updateKbButton();
+        updatePadCount(padCount);
+        setStatus('Backup imported', 'ok');
+        toast('Backup imported successfully', 'ok');
+        logOut(`Imported JSON backup from ${file.name}`);
+      } catch (err) {
+        toast('Import failed: ' + (err.message || 'Invalid JSON'));
+        setStatus('Import failed', '');
+      }
+    };
+    reader.onerror = () => toast('Could not read the selected file.');
+    reader.readAsText(file);
+  };
+
+  $('clearMonBtn').onclick = () => {
+    $('inLog').textContent = 'Monitor cleared.';
+    $('outLog').textContent = 'Log cleared.';
+  };
+
+  $('panicBtn').onclick = () => {
+    const out = getOut();
+    if (!out) return;
+    for (let c = 0; c < 16; c++) {
+      out.send([176 + c, 123, 0]);
+      out.send([176 + c, 64, 0]);
+    }
+    logOut('PANIC: All Notes Off + Sustain Off on all 16 channels');
+    toast('All Notes Off sent', 'ok');
+  };
+
+  $('toggleMonitorBtn').onclick = () => {
+    const hidden = $('monitorPanel').classList.toggle('hidden');
+    $('toggleMonitorBtn').textContent = hidden ? 'Show MIDI I/O Monitor' : 'Hide MIDI I/O Monitor';
+  };
+
+  // Pads-Only Fullscreen Mode
+  function enterPadsFullscreen() {
+    document.body.classList.add('pads-only');
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }
+
+  function exitPadsFullscreen() {
+    document.body.classList.remove('pads-only');
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  $('fsEnterBtn').onclick = enterPadsFullscreen;
+  $('fsExitBtn').onclick = exitPadsFullscreen;
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.body.classList.contains('pads-only')) {
+      document.body.classList.remove('pads-only');
+    }
+  });
+
+  window.addEventListener('beforeunload', () => {
+    if ($('thruToggle').checked && getOut()) setLocalControl(true);
+  });
+
+  // Laptop Keyboard Shortcuts
+  function normalizeKey(e) {
+    if (!e || !e.key) return '';
+    if (e.key === ' ') return 'SPACE';
+    return e.key.toUpperCase();
+  }
+
+  window.addEventListener('keydown', e => {
+    const modalOpen = !$('editModal').classList.contains('hidden');
+    if (modalOpen && capturingShortcut) {
+      e.preventDefault();
+      if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      const k = normalizeKey(e);
+      if (k === 'ESCAPE') {
+        capturingShortcut = false;
+        $('captureKeyBtn').textContent = 'Press any key...';
+        $('captureKeyBtn').classList.remove('btn-primary');
+        return;
+      }
+      $('ed_shortcut').value = k;
+      capturingShortcut = false;
+      $('captureKeyBtn').textContent = 'Press any key...';
+      $('captureKeyBtn').classList.remove('btn-primary');
+      toast(`Shortcut set to [${k}]`, 'ok');
+      return;
+    }
+
+    if (modalOpen || !kbEnabled || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && document.body.classList.contains('pads-only')) {
+      exitPadsFullscreen();
+      return;
+    }
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+    const key = normalizeKey(e);
+    if (!key) return;
+    const bank = banks[currentBank];
+    for (let i = 0; i < padCount; i++) {
+      if ((bank[i].shortcut || '').toUpperCase() === key) {
+        e.preventDefault();
+        triggerPad(currentBank, i);
+        break;
+      }
+    }
+  });
+
+  // Init
+  renderSwatches();
+  updateKbButton();
+  updatePadCount(padCount);
+})();
+</script>
+</body>
+</html>
