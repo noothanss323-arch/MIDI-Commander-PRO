@@ -1,7 +1,8 @@
 {
   "name": "MIDI Commander Pro",
   "short_name": "MIDI Cmd",
-  "start_url": "./",
+  "description": "Roland-style performance pad MIDI controller for Yamaha PSR-I500 keyboards with custom colors, keyboard shortcuts, and Dual/Split routing.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
@@ -11,12 +12,14 @@
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
